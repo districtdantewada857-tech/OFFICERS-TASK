@@ -12,9 +12,11 @@ textarea,input[type=date]{width:100%;border:1px solid #b9a9a9;border-radius:6px;
 .st{display:grid;gap:8px;margin-bottom:14px}.st label{position:relative}.st input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}.st span{display:flex;align-items:center;min-height:54px;padding:0 16px;border:2px solid var(--line);border-radius:8px;font-weight:700;font-size:19px}.st :checked+span{background:var(--gold);border-color:var(--gold)}.st :focus-visible+span,:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}#go{width:100%;min-height:56px;background:var(--wa);border:0;color:#fff;font-size:20px;margin-top:8px}#go:disabled{opacity:.6}
 .f,.r{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}.r{display:block}.r small{color:var(--sub);display:block;font-size:15px}.r p{white-space:pre-wrap}
+#got{padding-bottom:0}#gl img{display:block;width:100%;border-radius:8px}#gl audio{width:100%}#gl>div{margin-bottom:12px;overflow-wrap:anywhere}#gl a{color:var(--red);font-weight:700}
 #note{margin:12px 0;font-weight:700}#when{display:grid;gap:4px;margin-bottom:12px}#old{margin-top:26px}
 </style></head><body>
 <header><div class="w"><h1 id="h">काम खुल रहा है…</h1><p id="text"></p><p id="due"></p></div></header>
+<section class="w" id="got" hidden><h2>साथ में भेजा गया</h2><div id="gl"></div></section>
 <main class="w"><p id="note" role="status"></p><button id="retry" hidden>दोबारा खोलें</button>
 <form id="f" hidden><h2>काम की स्थिति बताएं</h2>
 <div class="st" role="radiogroup" aria-label="स्थिति"><label><input type="radio" name="s" value="done"><span>काम हो गया</span></label><label><input type="radio" name="s" value="doing"><span>काम चल रहा है</span></label><label><input type="radio" name="s" value="time"><span>और समय चाहिए</span></label></div>
@@ -31,8 +33,13 @@ const S={done:'काम हो गया',doing:'काम चल रहा ह
 const rid=()=>'r'+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,'0')).join('');
 let files=[],id=rid();
 async function call(body){const r=await fetch(`https://script.google.com/macros/s/${dep}/exec`,{method:'POST',credentials:'omit',body:JSON.stringify({t,...body})}),j=await r.json();if(j.error)throw Error(E[j.error]||'जवाब नहीं पहुंचा। थोड़ी देर बाद दोबारा करें।',{cause:j.error});return j}
+const kept={},blobOf=async f=>kept[f.id]??=call({op:'file',fid:f.id}).then(j=>URL.createObjectURL(new Blob([Uint8Array.from(atob(j.data),c=>c.charCodeAt())],{type:j.type}))).catch(e=>{delete kept[f.id];throw e});
+let shown='';async function got(l=[]){const k=l.map(f=>f.id).join();if(k===shown)return;shown=k;$('got').hidden=!l.length;const auto=[];
+ $('gl').replaceChildren(...l.map(f=>{const d=el('div',''),img=/^image\/(jpeg|png|webp|gif)$/.test(f.type),b=el('button',f.voice?'आवाज़ सुनें':img?'फ़ोटो देखें':`${f.name} खोलें`);b.type='button';
+  b.onclick=async()=>{const was=b.textContent;b.disabled=true;b.textContent='खुल रहा है…';try{const u=await blobOf(f);if(img){const i=new Image;i.src=u;i.alt=f.name;d.replaceChildren(i)}else if(f.voice){const a=document.createElement('audio');a.controls=true;a.src=u;d.replaceChildren(el('b','वॉइस नोट'),a)}else{const a=el('a',`${f.name} सेव करें`);a.href=u;a.download=f.name;d.replaceChildren(a);a.click()}}catch{b.disabled=false;b.textContent=was+' (नहीं खुला, दोबारा दबाएं)'}};
+  if(img||f.voice)auto.push(b);d.append(b);return d}));for(const b of auto)await b.onclick()}
 const el=(tag,s,c)=>{const e=document.createElement(tag);e.textContent=s;if(c)e.className=c;return e};
-function show(j){$('h').textContent=`काम नं. ${j.no}`;$('text').textContent=j.text;$('due').textContent=j.done?'यह काम पूरा मान लिया गया है। धन्यवाद।':`कब तक: ${fmt(j.due)}`;$('f').hidden=!!j.done;$('old').hidden=!j.replies.length;
+function show(j){$('h').textContent=`काम नं. ${j.no}`;$('text').textContent=j.text;$('due').textContent=j.done?'यह काम पूरा मान लिया गया है। धन्यवाद।':`कब तक: ${fmt(j.due)}`;$('f').hidden=!!j.done;$('old').hidden=!j.replies.length;got(j.files);
  $('list').replaceChildren(...j.replies.slice().reverse().map(r=>{const d=el('div','','r');d.append(el('b',S[r.status]+(r.until?` (${fmt(r.until+'T12:00')} तक)`:'')),el('p',r.text),el('small',[time(r.at),...r.files].join(', ')));return d}))}
 async function open(){$('retry').hidden=true;$('note').textContent='';if(!/^[\w-]{20,}$/.test(dep||'')||!t){$('h').textContent='लिंक अधूरा है';$('note').textContent='WhatsApp संदेश में दिया पूरा लिंक दबाएं।';return}
  try{show(await call({op:'view'}))}catch(e){$('h').textContent='काम नहीं खुला';$('note').textContent=e.cause?e.message:'इंटरनेट देखें और दोबारा खोलें।';$('retry').hidden=false}}

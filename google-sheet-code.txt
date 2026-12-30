@@ -1,9 +1,11 @@
 // काम-याद: Google Sheet का कोड। इसे Extensions > Apps Script में पेस्ट करके Web app की तरह Deploy करें।
 // KEY आपकी चाबी है। इसे किसी को न दें।
 const KEY = '__KEY__';
+const VER = 2;
 const SHEETS = {
   people: ['अधिकारी', ['नाम', 'नंबर', 'पद'], v => [v.name, v.phone, v.post]],
   tasks: ['काम', ['नं.', 'काम', 'अधिकारी', 'दिया', 'कब तक', 'पूरा'], v => [v.no, v.text, v.name, day(v.created), day(v.due), v.done ? day(v.done) : '']],
+  files: ['भेजी फ़ाइलें', ['फ़ाइल', 'लिंक'], v => [v.name, v.url]],
   meta: ['सेटिंग', [], () => []],
   replies: ['जवाब', ['समय', 'काम नं.', 'अधिकारी', 'स्थिति', 'जवाब', 'फ़ाइलें'], v => [day(v.at), v.no, v.name, { done: 'काम हो गया', doing: 'चल रहा है', time: 'और समय चाहिए' }[v.status], v.text, v.files.map(f => f.url).join('\n')]]
 };
@@ -36,16 +38,40 @@ function folder() {
   p.setProperty('folder', f.getId());
   return f;
 }
+function save(f, prefix) {
+  const name = String(f.name).replace(/[\\/\x00-\x1f]/g, '_').slice(-120), type = String(f.type || 'application/octet-stream').slice(0, 100);
+  const d = folder().createFile(Utilities.newBlob(Utilities.base64Decode(f.data), type, prefix + name));
+  return { name: name, type: type, drive: d.getId(), url: d.getUrl() };
+}
 function answer(q) {
+  if (['sync', 'attach', 'detach'].includes(q.op) && q.key !== KEY) return { error: 'key' };
+  if (q.op === 'attach') {
+    if (!/^f[a-z0-9]{10,30}$/.test(q.fid || '')) return { error: 'bad' };
+    if (String(q.data).length > 28e6) return { error: 'big' };
+    const had = load('files')[q.fid];
+    if (had) return { url: had.url };
+    const f = save(q, '');
+    put('files', q.fid, f);
+    return { url: f.url };
+  }
+  if (q.op === 'detach') {
+    const f = load('files')[q.fid];
+    if (f) { try { DriveApp.getFileById(f.drive).setTrashed(true); } catch (e) {} put('files', q.fid, null); }
+    return {};
+  }
   if (q.op === 'sync') {
-    if (q.key !== KEY) return { error: 'key' };
-    (q.puts || []).forEach(p => { if (p.c !== 'replies') put(p.c, p.id, p.v); });
-    return { people: load('people'), tasks: load('tasks'), meta: load('meta'), replies: load('replies') };
+    (q.puts || []).forEach(p => { if (p.c !== 'replies' && p.c !== 'files') put(p.c, p.id, p.v); });
+    return { ver: VER, people: load('people'), tasks: load('tasks'), meta: load('meta'), replies: load('replies') };
   }
   // नीचे वाला हिस्सा अधिकारी के लिए है: सिर्फ अपने लिंक वाला एक काम
   if (!/^[a-z0-9]{20,}$/.test(q.t || '')) return { error: 'link' };
   const tasks = load('tasks'), id = Object.keys(tasks).find(i => tasks[i].tok === q.t);
   if (!id) return { error: 'link' };
+  if (q.op === 'file') {
+    const f = (tasks[id].files || []).some(x => x.id === q.fid) && load('files')[q.fid];
+    if (!f) return { error: 'link' };
+    return { name: f.name, type: f.type, data: Utilities.base64Encode(DriveApp.getFileById(f.drive).getBlob().getBytes()) };
+  }
   const t = tasks[id], all = load('replies'), mine = Object.keys(all).filter(i => all[i].task === id).map(i => all[i]).sort((a, b) => a.at - b.at);
   if (q.op === 'reply' && !all[q.rid]) {
     if (t.done) return { error: 'closed' };
@@ -53,16 +79,12 @@ function answer(q) {
     if (mine.length >= 60) return { error: 'many' };
     const list = (q.files || []).slice(0, 5);
     if (list.reduce((n, f) => n + String(f.data).length, 0) > 28e6) return { error: 'big' };
-    const files = list.map(f => {
-      const name = String(f.name).replace(/[\\/\x00-\x1f]/g, '_').slice(-120);
-      const d = folder().createFile(Utilities.newBlob(Utilities.base64Decode(f.data), String(f.type || 'application/octet-stream'), 'काम ' + t.no + ' - ' + name));
-      return { name: name, url: d.getUrl() };
-    });
+    const files = list.map(f => save(f, 'काम ' + t.no + ' - ')).map(f => ({ name: f.name, url: f.url }));
     const r = { task: id, no: t.no, name: t.name, at: Date.now(), status: q.status, text: String(q.text || '').slice(0, 2000), until: /^\d{4}-\d\d-\d\d$/.test(q.until || '') ? q.until : '', files: files };
     put('replies', q.rid, r);
     mine.push(r);
   }
-  return { no: t.no, text: t.text, name: t.name, created: t.created, due: t.due, done: t.done || 0, replies: mine.map(r => ({ at: r.at, status: r.status, text: r.text, until: r.until, files: r.files.map(f => f.name) })) };
+  return { no: t.no, text: t.text, name: t.name, created: t.created, due: t.due, done: t.done || 0, files: (t.files || []).map(f => ({ id: f.id, name: f.name, type: f.type, voice: !!f.voice })), replies: mine.map(r => ({ at: r.at, status: r.status, text: r.text, until: r.until, files: r.files.map(f => f.name) })) };
 }
 function doPost(e) {
   const lock = LockService.getScriptLock();
