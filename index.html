@@ -81,10 +81,10 @@ nav a[aria-current]{background:#fff;color:var(--ink)}nav i{font-style:normal;bac
 </style>
 <section class="ppl" id="v-officer" hidden><div class="wrap"><h2>अधिकारी जोड़ें</h2>
 <form id="pf"><label>नाम<input id="pn" required maxlength="60" autocomplete="off"></label><label>WhatsApp नंबर<input id="pp" type="tel" required autocomplete="off"></label><label>पद<input id="po" maxlength="70" autocomplete="off"></label><button class="main" id="ps">जोड़ें</button></form><div id="ppl"></div>
-<div id="con" hidden><h2>अधिकारियों के जवाब ऐप में पाएं</h2><div id="setup"><ol><li>कंप्यूटर पर <a href="https://sheets.new" target="_blank" rel="noopener">नई Google Sheet</a> खोलें और उसका नाम "काम-याद" रखें।</li><li>यहां <button type="button" id="cc">कोड कॉपी करें</button> दबाएं।</li><li>Sheet में <b>Extensions &gt; Apps Script</b> खोलें। वहां लिखा सब मिटाकर कोड पेस्ट करें और Save करें।</li><li><b>Deploy &gt; New deployment</b> दबाएं। गियर दबाकर <b>Web app</b> चुनें। Execute as: <b>Me</b>, Who has access: <b>Anyone</b>। फिर Deploy दबाएं।</li><li><b>Authorize access</b> दबाकर अपना खाता चुनें। "Google hasn't verified this app" दिखे तो <b>Advanced</b>, फिर <b>Go to ...</b>, फिर <b>Allow</b> दबाएं। यह आपका अपना कोड है।</li><li>जो <b>Web app URL</b> मिले, उसे नीचे डालकर जोड़ें।</li></ol><form id="sfm"><label>Web app URL<input id="su" type="url" required autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label><label>चाबी (खाली हो तो Apps Script का पूरा कोड कॉपी करके यहां पेस्ट कर दें)<input id="sk" autocomplete="off" placeholder="चाबी, या Apps Script का पूरा कोड"></label><button class="main" id="sb">जोड़ें</button></form></div><p id="cs" role="status"></p>
+<div id="con" hidden><h2>अधिकारियों के जवाब ऐप में पाएं</h2><div id="setup"><p>WhatsApp पर मिला ऐप का लिंक खोलें, यह फ़ोन अपने आप जुड़ जाएगा। या नीचे पेस्ट करें:</p><form id="sfm"><label>ऐप का लिंक, या Apps Script का पूरा कोड<input id="sk" autocomplete="off"></label><button class="main" id="sb">जोड़ें</button></form></div><p id="cs" role="status"></p>
 <textarea id="ct" readonly rows="5" aria-label="कोड" style="width:100%" hidden></textarea>
-<div id="upd" hidden><p><b>अधिकारी की भेजी फ़ोटो और फ़ाइल ऐप में ही खोलने के लिए Sheet का कोड एक बार बदलें:</b></p><ol><li><button type="button" id="cc2">नया कोड कॉपी करें</button></li><li>Sheet में <b>Extensions &gt; Apps Script</b> खोलें, पुराना कोड मिटाकर नया पेस्ट करें और Save करें।</li><li><b>Deploy &gt; Manage deployments</b> खोलें, पेंसिल दबाएं, Version में <b>New version</b> चुनें और Deploy दबाएं। URL वही रहेगा।</li><li>इस पेज को दोबारा खोलें।</li></ol></div>
-<div class="bar" id="linked" hidden><a class="btn go" id="sw" href="https://wa.me/" target="_blank" rel="noopener">ऐप का लिंक WhatsApp पर भेजें</a><button type="button" id="sl">ऐप का लिंक कॉपी करें</button><button type="button" id="sd" hidden>Sheet से अलग करें</button></div></div><p id="where"></p></div></section>
+<div id="upd" hidden><p><b>अधिकारी की भेजी फ़ोटो और फ़ाइल ऐप में ही खोलने के लिए Sheet का कोड एक बार बदलें:</b></p><ol><li><button type="button" id="cc2">नया कोड कॉपी करें</button></li><li>Sheet में <b>Extensions &gt; Apps Script</b> खोलें, पुराना कोड मिटाकर नया पेस्ट करें और Save करें।</li><li><b>Deploy &gt; Manage deployments</b> खोलें, पेंसिल दबाएं, Version में <b>New version</b> चुनें और Deploy दबाएं। <b>New deployment</b> न दबाएं, और कोड में KEY वाली लाइन न बदलें।</li><li>इस पेज को दोबारा खोलें।</li></ol></div>
+<div class="bar" id="linked" hidden><a class="btn go" id="sw" href="https://wa.me/" target="_blank" rel="noopener">ऐप का लिंक WhatsApp पर भेजें</a><button type="button" id="sl">ऐप का लिंक कॉपी करें</button></div></div><p id="where"></p></div></section>
 <dialog id="view"><div class="head"><b id="vn"></b><button id="vx">बंद करें</button></div><div id="vb" role="status"></div></dialog>
 <div id="toast" role="status" hidden><span></span><button hidden>वापस लें</button></div>
 <script>{
@@ -101,6 +101,8 @@ const local={put(){try{localStorage.setItem(KEY,JSON.stringify(D));return Promis
 function useLocal(note){try{Object.assign(D,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}store=local;ready=true;$('where').textContent=note;draw()}
 // ---- Google Sheet: रिकॉर्ड और अधिकारियों के जवाब। इंटरनेट न हो तो बदलाव कतार में रहते हैं ----
 const CK='kaam-yaad-sheet',RK='kaam-yaad-replies',read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+// दफ़्तर की Sheet का पता। चाबी के बिना इससे कुछ नहीं खुलता। Sheet का URL कभी बदले तो सिर्फ यहां बदलें, जुड़े फ़ोन खुद नए पते पर आ जाएंगे।
+const SHEET='AKfycbzGnjQtpdrXgIe19M3R2HFXiUaZylQ2vhg8_Guk2GwJbQq-VpiihmM41hJKkiv4FeZH';
 let conn=read(CK),queue=read(CK+'-queue')||[],R={},syncing=false,again=false;
 const rnd=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');let tok=rnd();
 async function call(c,body){const s=JSON.stringify({key:c.key,...body}),r=await fetch(`https://script.google.com/macros/s/${c.dep}/exec`,{method:'POST',credentials:'omit',body:s,keepalive:s.length<20000}),j=await r.json();if(j.error)throw Error(j.error,{cause:j.error});return j}
@@ -108,28 +110,32 @@ function group(all){R={};for(const [id,x] of Object.entries(all||{}).sort((a,b)=
 function take(j){if(conn&&conn.ver!==j.ver){conn.ver=j.ver;write(CK,conn)}$('upd').hidden=!conn||conn.ver>=3;const was=JSON.stringify([D,R]);for(const c of Object.keys(D))D[c]=j[c]||{};for(const q of queue)if(q.v)D[q.c][q.id]=q.v;else delete D[q.c][q.id];group(j.replies);write(KEY,D);write(RK,j.replies);if(JSON.stringify([D,R])!==was)draw()}
 const say=s=>{$('cs').textContent=s;$('cs').style.fontWeight=700};
 async function sync(){if(!conn)return;if(syncing){again=true;return}syncing=true;again=false;const n=queue.length,c=conn;
- try{const j=await call(c,{op:'sync',puts:queue.slice(0,n)});if(conn!==c)return;queue=queue.slice(n);write(CK+'-queue',queue);take(j);say('जुड़ा हुआ है। जवाब अपने आप आते रहेंगे।')}
- catch(e){again=false;if(e.cause==='key')$('sd').hidden=false;say(e.cause==='key'?'चाबी गलत है। Sheet से अलग करके दोबारा जोड़ें।':`Sheet से संपर्क नहीं हुआ।${queue.length?` ${queue.length} बदलाव भेजना बाकी है, अपने आप दोबारा कोशिश होगी।`:''}`)}
+ try{const j=await call(c,{op:'sync',puts:queue.slice(0,n)});if(conn!==c)return;queue=queue.slice(n);write(CK+'-queue',queue);take(j);$('setup').hidden=true;say('जुड़ा हुआ है। जवाब अपने आप आते रहेंगे।')}
+ catch(e){again=false;if(e.cause==='key')$('setup').hidden=false;say(e.cause==='key'?'Apps Script में चाबी (KEY वाली लाइन) बदल गई है। वहां का पूरा कोड कॉपी करके ऊपर पेस्ट करें और जोड़ें दबाएं। आपका रिकॉर्ड सुरक्षित है।':`Sheet से संपर्क नहीं हुआ।${queue.length?` ${queue.length} बदलाव भेजना बाकी है, अपने आप दोबारा कोशिश होगी।`:''}`)}
  finally{syncing=false;if(again)sync()}}
 const remote={put(c,id,v){queue.push({c,id,v});write(CK+'-queue',queue);write(KEY,D);sync();return Promise.resolve()}};
-function useSheet(){Object.assign(D,read(KEY)||{});group(read(RK));store=remote;ready=true;$('setup').hidden=true;$('linked').hidden=false;$('where').textContent='रिकॉर्ड आपकी Google Sheet में रहता है।';say('जवाब देखे जा रहे हैं…');tokens();draw();sync()}
+function useSheet(){Object.assign(D,read(KEY)||{});group(read(RK));store=remote;ready=true;$('setup').hidden=true;$('linked').hidden=false;$('where').textContent='रिकॉर्ड आपकी Google Sheet में रहता है।';say('जवाब देखे जा रहे हैं…');tokens();draw();sync();if(conn.dep!==SHEET)call({...conn,dep:SHEET},{op:'sync',puts:[]}).then(()=>{conn.dep=SHEET;write(CK,conn);sync()},()=>{})}
 function tokens(){for(const [id,t] of Object.entries(D.tasks))if(!t.done&&!t.tok)put('tasks',id,{...t,tok:rnd()})}
-let beat=0;setInterval(()=>{if(!document.hidden||++beat%4===0)sync()},30000);addEventListener('online',sync);addEventListener('storage',e=>{if(e.key===CK&&!files.length&&!out&&!rec)location.reload()});
-const depOf=s=>(String(s).match(/\/s\/([\w-]{20,})(?:\/|$)/)||[])[1];
+let beat=0;setInterval(()=>{if(!document.hidden||++beat%4===0){sync();rejoin()}},30000);addEventListener('online',()=>{sync();rejoin()});navigator.storage?.persist?.().catch(()=>{});addEventListener('storage',e=>{if(e.key===CK&&!files.length&&!out&&!rec)location.reload()});
 $('sk').value=read(CK+'-key')||'';
-const NOKEY='चाबी खाली है। Apps Script में Ctrl+A, Ctrl+C से पूरा कोड कॉपी करें और चाबी के खाने में पेस्ट कर दें।',keyOf=s=>(s.match(/KEY\s*=\s*['"]([a-z0-9]{20,})['"]/)||[0,s.trim()])[1];
+const NOKEY='ऐप का लिंक खोलें, या Apps Script में Ctrl+A, Ctrl+C से पूरा कोड कॉपी करके यहां पेस्ट करें।',keyOf=s=>(s.match(/KEY\s*=\s*['"]([a-z0-9]{20,})['"]/)||s.match(/#jodo\.[\w-]+\.([a-z0-9]{20,})/)||[0,s.trim()])[1];
 $('sk').oninput=()=>{const k=keyOf($('sk').value);if(k!==$('sk').value)$('sk').value=k};
-let auto=false;{const m=location.hash.match(/^#jodo\.([\w-]{20,})(?:\.([a-z0-9]{20,}))?$/);if(m){history.replaceState(null,'','#officer');const old=read(KEY)||{},bare=!Object.keys(old.people||{}).length&&!Object.keys(old.tasks||{}).length;auto=!conn&&!!m[2]&&bare;if(conn)history.replaceState(null,'',conn.dep===m[1]?'#kaam':'#officer');
- if(conn&&conn.dep!==m[1]){$('sd').hidden=false;say('यह ऐप पहले से किसी और Sheet से जुड़ी है। नई जोड़ने के लिए पहले उसे अलग करें।')}if(!conn){$('su').value=`https://script.google.com/macros/s/${m[1]}/exec`;if(m[2])$('sk').value=m[2];say($('sk').value?'नीचे "जोड़ें" दबाएं, यह ऐप आपकी Sheet से जुड़ जाएगा।':NOKEY);setTimeout(()=>$('sb').scrollIntoView({block:'center'}),300)}}}
-$('cc').onclick=$('cc2').onclick=async()=>{try{const key=read(CK+'-key')||rnd()+rnd(),r=await fetch('google-sheet-code.txt');if(!r.ok)throw 0;const s=(await r.text()).replace('__KEY__',key);write(CK+'-key',key);$('sk').value=key;try{await navigator.clipboard.writeText(s);toast('कोड कॉपी हो गया। अब Apps Script में पेस्ट करें।')}catch{$('ct').hidden=false;$('ct').value=s;$('ct').select();toast('नीचे दिया पूरा कोड चुनकर कॉपी करें।')}}catch{toast('कोड नहीं मिला। इंटरनेट देखें।')}};
-$('sfm').onsubmit=async e=>{e.preventDefault();const c={dep:depOf($('su').value.trim()),key:keyOf($('sk').value)};if(!c.dep)return toast('Web app URL पूरा डालें, जिसके अंत में /exec हो।');if(!c.key)return say(NOKEY);$('sb').disabled=true;say('जोड़ा जा रहा है…');
- try{const j=await call(c,{op:'sync',puts:[]});queue=[];for(const k of Object.keys(D))for(const [id,v] of Object.entries(D[k]))if(!j[k]?.[id])queue.push({c:k,id,v});c.ver=j.ver;conn=c;write(CK,c);write(CK+'-key',c.key);write(CK+'-queue',queue);take(j);useSheet();toast('ऐप जुड़ गई। रिकॉर्ड अपने आप अपडेट होता रहेगा।');if(auto){auto=false;location.hash='kaam'}}
- catch(x){say(x.cause==='key'?'चाबी मेल नहीं खाती। Apps Script में Ctrl+A, Ctrl+C से पूरा कोड कॉपी करें और चाबी के खाने में पेस्ट कर दें।':x.cause?'Sheet में गड़बड़ी आई। Authorize access में Allow दबाया है या नहीं, देखें।':'नहीं जुड़ा। Deploy में "Who has access" में Anyone चुना है या नहीं, और इंटरनेट देखें।')}
+let auto=false,dep=SHEET;const rejoin=()=>{if(auto&&!conn&&!$('sb').disabled)$('sfm').requestSubmit()};
+{const m=location.hash.match(/^#jodo\.([\w-]{20,})(?:\.([a-z0-9]{20,}))?$/),old=read(KEY)||{},bare=!Object.keys(old.people||{}).length&&!Object.keys(old.tasks||{}).length;
+ // जो ब्राउज़र पहले जुड़ा था वह खुद दोबारा जुड़े
+ if(!conn&&$('sk').value)auto=true;
+ if(m){history.replaceState(null,'',conn?'#kaam':'#officer');
+  if(!conn){dep=m[1];if(m[2]){$('sk').value=m[2];auto=auto||bare}say($('sk').value?'नीचे "जोड़ें" दबाएं, यह ऐप Sheet से जुड़ जाएगा।':NOKEY);setTimeout(()=>$('sb').scrollIntoView({block:'center'}),300)}
+  else if(conn.dep!==m[1])setTimeout(()=>toast('यह लिंक किसी और Sheet का है। ऐप अपनी Sheet से जुड़ी रहेगी।'),300);
+  else if(m[2]&&m[2]!==conn.key)call({...conn,key:m[2]},{op:'sync',puts:[]}).then(()=>{conn.key=m[2];write(CK,conn);write(CK+'-key',m[2]);sync()},()=>{})}}
+$('cc2').onclick=async()=>{try{const key=conn.key,r=await fetch('google-sheet-code.txt');if(!r.ok)throw 0;const s=(await r.text()).replace('__KEY__',key);try{await navigator.clipboard.writeText(s);toast('कोड कॉपी हो गया। अब Apps Script में पेस्ट करें।')}catch{$('ct').hidden=false;$('ct').value=s;$('ct').select();toast('नीचे दिया पूरा कोड चुनकर कॉपी करें।')}}catch{toast('कोड नहीं मिला। इंटरनेट देखें।')}};
+$('sfm').onsubmit=async e=>{e.preventDefault();const was=conn,c={dep:conn?.dep||dep,key:keyOf($('sk').value)};if(!c.key)return say(NOKEY);$('sb').disabled=true;say('जोड़ा जा रहा है…');
+ try{const j=await call(c,{op:'sync',puts:[]});if(!was){queue=[];for(const k of Object.keys(D))for(const [id,v] of Object.entries(D[k]))if(!j[k]?.[id])queue.push({c:k,id,v})}c.ver=j.ver;conn=c;write(CK,c);write(CK+'-key',c.key);write(CK+'-queue',queue);take(j);useSheet();toast('ऐप जुड़ गई। रिकॉर्ड अपने आप अपडेट होता रहेगा।');if(auto){auto=false;location.hash='kaam'}}
+ catch(x){if(x.cause==='key')auto=false;say(x.cause==='key'?'चाबी मेल नहीं खाती। Apps Script में Ctrl+A, Ctrl+C से पूरा कोड कॉपी करें और ऊपर पेस्ट कर दें।':x.cause?'Sheet में गड़बड़ी आई। Authorize access में Allow दबाया है या नहीं, देखें।':'अभी नहीं जुड़ा। इंटरनेट देखें। Apps Script की Deploy में "Who has access" में Anyone चुना होना चाहिए।')}
  $('sb').disabled=false};
 const myLink=()=>`${location.href.split('#')[0]}#jodo.${conn.dep}.${conn.key}`;
 $('sw').onclick=()=>{$('sw').href=link('',`नमस्ते सर,\nयह *काम-याद* ऐप का आपका लिंक है। खोलते ही सारे काम और अधिकारियों के जवाब दिखेंगे।\n\n${myLink()}\n\nकृपया यह लिंक किसी और को न भेजें।`)};
 $('sl').onclick=async()=>{const u=myLink();try{await navigator.clipboard.writeText(u);toast('लिंक कॉपी हुआ। इससे पूरा रिकॉर्ड खुलता है, सिर्फ भरोसे के व्यक्ति को भेजें।')}catch{$('ct').hidden=false;toast('कॉपी नहीं हुआ।')}};
-$('sd').onclick=()=>{if(queue.length)return toast('कुछ बदलाव अभी Sheet में नहीं पहुंचे। इंटरनेट आने पर अलग करें।');conn=null;$('sd').hidden=$('upd').hidden=true;try{localStorage.removeItem(CK);localStorage.removeItem(CK+'-queue')}catch{}store=local;$('setup').hidden=false;$('linked').hidden=true;say('');$('where').textContent='Sheet से अलग हो गया। अब रिकॉर्ड इसी ब्राउज़र में रहेगा।';draw()};
 async function boot(){
  if(!window.claude?.use)$('con').hidden=false;if(!window.claude?.use&&conn)return useSheet();
  if(!window.claude?.use)return useLocal('सारा रिकॉर्ड इसी ब्राउज़र में रहता है। ब्राउज़र का डेटा मिटाने पर रिकॉर्ड भी मिट जाएगा।');
@@ -260,5 +266,5 @@ const F=['msg','pn','pp','po'];function draft(){try{localStorage.setItem(KEY+'-d
 try{JSON.parse(localStorage.getItem(KEY+'-draft')||'[]').forEach((v,i)=>{$(F[i]).value=v})}catch{}
 F.forEach(i=>$(i).addEventListener('input',()=>{draft();if(i==='msg')cards()}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();sync()}});
-draw();boot();if(auto)$('sfm').requestSubmit();
+draw();boot();rejoin();
 }</script></body></html>
