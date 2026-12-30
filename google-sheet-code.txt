@@ -1,7 +1,7 @@
 // काम-याद: Google Sheet का कोड। इसे Extensions > Apps Script में पेस्ट करके Web app की तरह Deploy करें।
 // KEY आपकी चाबी है। इसे किसी को न दें।
 const KEY = '__KEY__';
-const VER = 2;
+const VER = 3;
 const SHEETS = {
   people: ['अधिकारी', ['नाम', 'नंबर', 'पद'], v => [v.name, v.phone, v.post]],
   tasks: ['काम', ['नं.', 'काम', 'अधिकारी', 'दिया', 'कब तक', 'पूरा'], v => [v.no, v.text, v.name, day(v.created), day(v.due), v.done ? day(v.done) : '']],
@@ -44,7 +44,7 @@ function save(f, prefix) {
   return { name: name, type: type, drive: d.getId(), url: d.getUrl() };
 }
 function answer(q) {
-  if (['sync', 'attach', 'detach'].includes(q.op) && q.key !== KEY) return { error: 'key' };
+  if (['sync', 'attach', 'detach', 'open'].includes(q.op) && q.key !== KEY) return { error: 'key' };
   if (q.op === 'attach') {
     if (!/^f[a-z0-9]{10,30}$/.test(q.fid || '')) return { error: 'bad' };
     if (String(q.data).length > 28e6) return { error: 'big' };
@@ -53,6 +53,13 @@ function answer(q) {
     const f = save(q, '');
     put('files', q.fid, f);
     return { url: f.url };
+  }
+  if (q.op === 'open') {
+    // सिर्फ वही फ़ाइल जो इस ऐप के रिकॉर्ड में है
+    const r = load('replies'), f = load('files'), id = (String(q.url).match(/[-\w]{25,}/) || [])[0];
+    if (!id || !Object.keys(r).some(i => r[i].files.some(x => x.url === q.url)) && !Object.keys(f).some(i => f[i].url === q.url)) return { error: 'link' };
+    const b = DriveApp.getFileById(id).getBlob();
+    return { type: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) };
   }
   if (q.op === 'detach') {
     const f = load('files')[q.fid];
