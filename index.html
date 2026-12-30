@@ -267,4 +267,16 @@ try{JSON.parse(localStorage.getItem(KEY+'-draft')||'[]').forEach((v,i)=>{$(F[i])
 F.forEach(i=>$(i).addEventListener('input',()=>{draft();if(i==='msg')cards()}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();sync()}});
 draw();boot();rejoin();
+// #khali: टेस्ट का रिकॉर्ड एक बार में मिटाने का पेज
+if(location.hash==='#khali'){history.replaceState(null,'','#history');page();if(conn)wipe();else toast('पहले ऐप को Sheet से जोड़ें।')}
+async function wipe(){const box=$('vb'),say=s=>{box.textContent=s};$('vn').textContent='रिकॉर्ड खाली करें';say('Sheet देखी जा रही है…');$('view').showModal();
+ let j;try{j=await call(conn,{op:'sync',puts:[]})}catch{return say('Sheet से संपर्क नहीं हुआ। इंटरनेट देखें और लिंक दोबारा खोलें।')}
+ const nt=Object.keys(j.tasks).length,np=Object.keys(j.people).length;
+ box.innerHTML=`<p>Sheet में अभी <b>${nt} काम</b> और <b>${np} अधिकारी</b> हैं। मिटाने पर ये सभी फ़ोन से हट जाएंगे।</p><p><button class="main" id="w1">सब मिटाएं (${nt} काम, ${np} अधिकारी)</button></p><p><button id="w2">सिर्फ काम मिटाएं, अधिकारी रहने दें</button></p>`;
+ const go=async all=>{say('मिटाया जा रहा है, पेज खुला रखें…');try{
+   for(const t of Object.values(j.tasks))for(const x of t.files||[])if(x.id)await call(conn,{op:'detach',fid:x.id});
+   const puts=['tasks','meta',...(all?['people']:[])].flatMap(c=>Object.keys(j[c]).map(id=>({c,id,v:null})));queue=[];write(CK+'-queue',queue);
+   let r=j;for(let i=0;i<puts.length;i+=25)r=await call(conn,{op:'sync',puts:puts.slice(i,i+25)});take(r);
+   say(Object.keys(r.tasks).length?'कुछ काम बाकी रह गए। लिंक दोबारा खोलें।':'हो गया। रिकॉर्ड खाली है और ऐप Sheet से जुड़ी हुई है।')}catch{say('पूरा नहीं हुआ। इंटरनेट देखें और लिंक दोबारा खोलें।')}};
+ $('w1').onclick=()=>go(true);$('w2').onclick=()=>go(false)}
 }</script></body></html>
