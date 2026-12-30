@@ -20,7 +20,7 @@ input,textarea{background:#fff;color:var(--ink);caret-color:var(--red);border:1p
 .nav{background:var(--deep);color:#fff;position:sticky;top:0;z-index:5}.nav .wrap{padding-block:10px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
 .nav h1{font-size:30px}nav{display:flex;gap:6px;flex:1 1 300px;max-width:460px}nav a{flex:1 1 auto;min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;border-radius:6px;color:#fff;text-decoration:none;font-weight:700;background:var(--red);white-space:nowrap}
 nav a[aria-current]{background:#fff;color:var(--ink)}nav i{font-style:normal;background:var(--gold);color:var(--ink);border-radius:12px;padding:0 8px;font-size:15px}nav i:empty{display:none}
-.top h2{margin-bottom:12px}#alert{width:100%;margin-bottom:12px}#lead a{color:var(--gold);font-weight:700}
+.top h2{margin-bottom:12px}#alert{width:100%;margin-bottom:12px}#lead a{color:var(--gold);font-weight:700}#lk{font-weight:700;margin-bottom:10px}#lk.no{background:var(--gold);color:var(--ink);border-radius:6px;padding:10px 12px}#lk a{color:var(--red)}
 .top,section.wrap,.ppl{min-height:calc(100vh - 66px)}.head{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center;margin-bottom:14px}
 #alert{background:var(--gold);color:var(--ink);border:0;font-weight:700}
 #msg{display:block;width:100%;min-height:108px;border:0;font-size:19px;resize:vertical}
@@ -55,7 +55,7 @@ nav a[aria-current]{background:#fff;color:var(--ink)}nav i{font-style:normal;bac
 <div class="fl" id="files"></div>
 <div class="days" role="group" aria-label="कितने दिन में">
 <label><input type="radio" name="d" id="d0" value="0"><span>आज</span></label><label><input type="radio" name="d" id="d3" value="3" checked><span>3 दिन</span></label><label><input type="radio" name="d" id="d7" value="7"><span>7 दिन</span></label><label><input type="radio" name="d" id="dx" value="x"><span>अन्य</span></label><input type="number" id="dn" min="1" max="365" value="10" aria-label="दिनों की संख्या" hidden></div>
-<p id="lead" role="status"></p><div class="cards" id="cards"></div>
+<p id="lk" hidden></p><p id="lead" role="status"></p><div class="cards" id="cards"></div>
 <p class="hint">चैट खुलने पर संदेश लिखा मिलेगा, बस WhatsApp का भेजें बटन दबाएं। आवाज़, फ़ोटो या फ़ाइल जोड़ी हो तो वापस इस पेज पर आकर उसे भी भेजें।</p>
 </main></div>
 <style>
@@ -111,7 +111,7 @@ async function sync(){if(!conn)return;if(syncing){again=true;return}syncing=true
 const remote={put(c,id,v){queue.push({c,id,v});write(CK+'-queue',queue);write(KEY,D);sync();return Promise.resolve()}};
 function useSheet(){Object.assign(D,read(KEY)||{});group(read(RK));store=remote;ready=true;$('setup').hidden=true;$('linked').hidden=false;$('where').textContent='रिकॉर्ड आपकी Google Sheet में रहता है।';say('जवाब देखे जा रहे हैं…');tokens();draw();sync()}
 function tokens(){for(const [id,t] of Object.entries(D.tasks))if(!t.done&&!t.tok)put('tasks',id,{...t,tok:rnd()})}
-setInterval(()=>{if(!document.hidden)sync()},30000);addEventListener('online',sync);
+setInterval(()=>{if(!document.hidden)sync()},30000);addEventListener('online',sync);addEventListener('storage',e=>{if(e.key===CK&&!files.length&&!out&&!rec)location.reload()});
 const depOf=s=>(String(s).match(/\/s\/([\w-]{20,})(?:\/|$)/)||[])[1];
 $('sk').value=read(CK+'-key')||'';
 const NOKEY='चाबी खाली है। Apps Script में Ctrl+A, Ctrl+C से पूरा कोड कॉपी करें और चाबी के खाने में पेस्ट कर दें।',keyOf=s=>(s.match(/KEY\s*=\s*['"]([a-z0-9]{20,})['"]/)||[0,s.trim()])[1];
@@ -195,6 +195,7 @@ const bossText=l=>`*${l.length} काम अभी तक नहीं हु�
 const chat='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.500-4.500A8 8 0 1 1 9 19z"/></svg>';
 function cards(){const text=taskText(),n=nextNo(),due=plus(Date.now(),days()),P=Object.entries(D.people).sort((a,b)=>a[1].name.localeCompare(b[1].name,'hi'));
  $('dn').hidden=!$('dx').checked;
+ if(!window.claude?.use){$('lk').hidden=!ready;$('lk').className=conn?'':'no';$('lk').innerHTML=conn?'✓ संदेश में जवाब का लिंक अपने आप जाएगा।':'इस फ़ोन या ब्राउज़र में Google Sheet नहीं जुड़ी है, इसलिए संदेश में जवाब का लिंक नहीं जाएगा। <a href="#officer">यहां जोड़ें</a>'}
  if(ready)$('lead').innerHTML=!P.length?'अभी कोई अधिकारी नहीं है। <a href="#officer">पहले अधिकारी जोड़ें</a>':text?'किसे देना है? दबाते ही उनकी WhatsApp चैट खुलेगी।':'बिना काम लिखे दबाएंगे तो सिर्फ चैट खुलेगी।';
  const T=all();$('cards').innerHTML=ready?P.map(([id,p])=>{const o=T.filter(t=>t.to===id&&!t.done),l=o.filter(late).length;return `<div class="cw"><a class="card" data-id="${esc(id)}" target="_blank" rel="noopener" href="${esc(link(p.phone,text&&newText(p,n,text,due)))}"><b>${esc(p.name)}</b><small>${esc(p.post)}${p.post?'<br>':''}${o.length?`${o.length} बाकी${l?`, ${l} लेट`:''}`:'कोई काम बाकी नहीं'}</small><em>${chat}${text?'काम भेजें':'चैट खोलें'}</em></a><button class="rm" data-rm="${esc(id)}" aria-label="${esc(p.name)} को हटाएं">हटाएं</button></div>`}).join(''):''}
 function draw(){cards();const T=all(),L=T.filter(late).sort((a,b)=>a.due-b.due),boss=D.meta.settings?.boss;
