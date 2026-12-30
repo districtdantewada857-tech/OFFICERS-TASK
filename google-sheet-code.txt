@@ -1,0 +1,75 @@
+// काम-याद: Google Sheet का कोड। इसे Extensions > Apps Script में पेस्ट करके Web app की तरह Deploy करें।
+// KEY आपकी चाबी है। इसे किसी को न दें।
+const KEY = '__KEY__';
+const SHEETS = {
+  people: ['अधिकारी', ['नाम', 'नंबर', 'पद'], v => [v.name, v.phone, v.post]],
+  tasks: ['काम', ['नं.', 'काम', 'अधिकारी', 'दिया', 'कब तक', 'पूरा'], v => [v.no, v.text, v.name, day(v.created), day(v.due), v.done ? day(v.done) : '']],
+  meta: ['सेटिंग', [], () => []],
+  replies: ['जवाब', ['समय', 'काम नं.', 'अधिकारी', 'स्थिति', 'जवाब', 'फ़ाइलें'], v => [day(v.at), v.no, v.name, { done: 'काम हो गया', doing: 'चल रहा है', time: 'और समय चाहिए' }[v.status], v.text, v.files.map(f => f.url).join('\n')]]
+};
+const day = t => Utilities.formatDate(new Date(t), 'Asia/Kolkata', 'dd-MM-yyyy HH:mm');
+// शीट में कोई जवाब फ़ॉर्मूला बनकर न चल जाए
+const plain = x => typeof x === 'number' ? x : "'" + String(x == null ? '' : x).slice(0, 5000);
+
+function sheet(c) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), [name, heads] = SHEETS[c];
+  let s = ss.getSheetByName(name);
+  if (!s) { s = ss.insertSheet(name); s.appendRow(['id', 'data'].concat(heads)); s.setFrozenRows(1); s.hideColumns(1, 2); }
+  return s;
+}
+function load(c) {
+  const o = {};
+  sheet(c).getDataRange().getValues().slice(1).forEach(r => { if (r[0]) try { o[r[0]] = JSON.parse(r[1]); } catch (e) {} });
+  return o;
+}
+function put(c, id, v) {
+  if (!SHEETS[c] || !/^[a-z][a-z0-9]{2,40}$/i.test(id)) throw Error('bad');
+  const s = sheet(c), at = s.getDataRange().getValues().findIndex((r, i) => i && r[0] === id) + 1;
+  if (!v) { if (at) s.deleteRow(at); return; }
+  const row = [id, JSON.stringify(v)].concat(SHEETS[c][2](v).map(plain));
+  if (at) s.getRange(at, 1, 1, row.length).setValues([row]); else s.appendRow(row);
+}
+function folder() {
+  const p = PropertiesService.getScriptProperties(), id = p.getProperty('folder');
+  if (id) try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {}
+  const f = DriveApp.createFolder('काम-याद फ़ाइलें');
+  p.setProperty('folder', f.getId());
+  return f;
+}
+function answer(q) {
+  if (q.op === 'sync') {
+    if (q.key !== KEY) return { error: 'key' };
+    (q.puts || []).forEach(p => { if (p.c !== 'replies') put(p.c, p.id, p.v); });
+    return { people: load('people'), tasks: load('tasks'), meta: load('meta'), replies: load('replies') };
+  }
+  // नीचे वाला हिस्सा अधिकारी के लिए है: सिर्फ अपने लिंक वाला एक काम
+  if (!/^[a-z0-9]{20,}$/.test(q.t || '')) return { error: 'link' };
+  const tasks = load('tasks'), id = Object.keys(tasks).find(i => tasks[i].tok === q.t);
+  if (!id) return { error: 'link' };
+  const t = tasks[id], all = load('replies'), mine = Object.keys(all).filter(i => all[i].task === id).map(i => all[i]).sort((a, b) => a.at - b.at);
+  if (q.op === 'reply' && !all[q.rid]) {
+    if (t.done) return { error: 'closed' };
+    if (!/^r[a-z0-9]{10,30}$/.test(q.rid || '') || !['done', 'doing', 'time'].includes(q.status)) return { error: 'bad' };
+    if (mine.length >= 60) return { error: 'many' };
+    const list = (q.files || []).slice(0, 5);
+    if (list.reduce((n, f) => n + String(f.data).length, 0) > 28e6) return { error: 'big' };
+    const files = list.map(f => {
+      const name = String(f.name).replace(/[\\/\x00-\x1f]/g, '_').slice(-120);
+      const d = folder().createFile(Utilities.newBlob(Utilities.base64Decode(f.data), String(f.type || 'application/octet-stream'), 'काम ' + t.no + ' - ' + name));
+      return { name: name, url: d.getUrl() };
+    });
+    const r = { task: id, no: t.no, name: t.name, at: Date.now(), status: q.status, text: String(q.text || '').slice(0, 2000), until: /^\d{4}-\d\d-\d\d$/.test(q.until || '') ? q.until : '', files: files };
+    put('replies', q.rid, r);
+    mine.push(r);
+  }
+  return { no: t.no, text: t.text, name: t.name, created: t.created, due: t.due, done: t.done || 0, replies: mine.map(r => ({ at: r.at, status: r.status, text: r.text, until: r.until, files: r.files.map(f => f.name) })) };
+}
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  let out;
+  try { lock.waitLock(25000); out = answer(JSON.parse(e.postData.contents)); }
+  catch (x) { out = { error: 'server' }; console.error(x); }
+  finally { lock.releaseLock(); }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet() { return ContentService.createTextOutput('काम-याद चालू है'); }

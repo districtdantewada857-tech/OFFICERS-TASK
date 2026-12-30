@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><title>काम का जवाब</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<link href="https://fonts.googleapis.com/css2?family=Khand:wght@700&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#8c1c22;--ink:#231a1a;--sub:#6b5d5d;--line:#e3dada;--gold:#ffc83d;--wa:#12704a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#fff;color:var(--ink);font:17px/1.5 Mukta,'Noto Sans Devanagari','Nirmala UI',sans-serif}[hidden]{display:none!important}
+.w{max-width:620px;margin:auto;padding:20px 16px}header{background:var(--red);color:#fff}h1,h2{font-family:Khand,Mukta,sans-serif;line-height:1.1;margin:0}h1{font-size:36px}h2{font-size:26px;margin-bottom:10px}p{margin:0}
+#text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:21px;margin:12px 0}#due{font-weight:700;color:var(--gold)}
+button,input,textarea{font:inherit;color:inherit}button{min-height:48px;border:1px solid #b9a9a9;border-radius:6px;background:#fff;font-weight:700;padding:0 14px;cursor:pointer}
+textarea,input[type=date]{width:100%;border:1px solid #b9a9a9;border-radius:6px;padding:10px 12px;background:#fff}textarea{min-height:96px}
+.st{display:grid;gap:8px;margin-bottom:14px}.st label{position:relative}.st input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}.st span{display:flex;align-items:center;min-height:54px;padding:0 16px;border:2px solid var(--line);border-radius:8px;font-weight:700;font-size:19px}.st :checked+span{background:var(--gold);border-color:var(--gold)}.st :focus-visible+span,:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}#go{width:100%;min-height:56px;background:var(--wa);border:0;color:#fff;font-size:20px;margin-top:8px}#go:disabled{opacity:.6}
+.f,.r{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}.r{display:block}.r small{color:var(--sub);display:block;font-size:15px}.r p{white-space:pre-wrap}
+#note{margin:12px 0;font-weight:700}#when{display:grid;gap:4px;margin-bottom:12px}#old{margin-top:26px}
+</style></head><body>
+<header><div class="w"><h1 id="h">काम खुल रहा है…</h1><p id="text"></p><p id="due"></p></div></header>
+<main class="w"><p id="note" role="status"></p><button id="retry" hidden>दोबारा खोलें</button>
+<form id="f" hidden><h2>काम की स्थिति बताएं</h2>
+<div class="st" role="radiogroup" aria-label="स्थिति"><label><input type="radio" name="s" value="done"><span>काम हो गया</span></label><label><input type="radio" name="s" value="doing"><span>काम चल रहा है</span></label><label><input type="radio" name="s" value="time"><span>और समय चाहिए</span></label></div>
+<label id="when" hidden>कब तक हो जाएगा?<input type="date" id="until"></label>
+<textarea id="msg" maxlength="2000" aria-label="जवाब" placeholder="कुछ बताना हो तो यहां लिखें"></textarea>
+<div class="two"><button type="button" id="cam">फ़ोटो खींचें</button><button type="button" id="clip">फ़ाइल जोड़ें</button></div><div id="files"></div>
+<input type="file" id="camf" accept="image/*" capture="environment" hidden><input type="file" id="clipf" multiple hidden>
+<button id="go">जवाब भेजें</button></form>
+<section id="old" hidden><h2>भेजे हुए जवाब</h2><div id="list"></div></section></main>
+<script>{
+const $=i=>document.getElementById(i),[dep,t]=location.hash.slice(1).split('.'),M=['जन.','फ़र.','मार्च','अप्रैल','मई','जून','जुलाई','अग.','सित.','अक्टू.','नव.','दिस.'];
+const fmt=x=>{const d=new Date(x);return `${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()}`},time=x=>fmt(x)+', '+new Date(x).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+const S={done:'काम हो गया',doing:'काम चल रहा है',time:'और समय चाहिए'},E={link:'यह काम नहीं मिला। हो सकता है अभी पहुंच रहा हो, 2 मिनट बाद दोबारा खोलें।',closed:'यह काम बंद हो चुका है।',big:'फ़ाइलें बहुत बड़ी हैं। कुल 20 MB तक भेजें।',many:'इस काम पर बहुत जवाब हो चुके हैं। WhatsApp पर बताएं।'};
+const rid=()=>'r'+Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(16).padStart(2,'0')).join('');
+let files=[],id=rid();
+async function call(body){const r=await fetch(`https://script.google.com/macros/s/${dep}/exec`,{method:'POST',credentials:'omit',body:JSON.stringify({t,...body})}),j=await r.json();if(j.error)throw Error(E[j.error]||'जवाब नहीं पहुंचा। थोड़ी देर बाद दोबारा करें।',{cause:j.error});return j}
+const el=(tag,s,c)=>{const e=document.createElement(tag);e.textContent=s;if(c)e.className=c;return e};
+function show(j){$('h').textContent=`काम नं. ${j.no}`;$('text').textContent=j.text;$('due').textContent=j.done?'यह काम पूरा मान लिया गया है। धन्यवाद।':`कब तक: ${fmt(j.due)}`;$('f').hidden=!!j.done;$('old').hidden=!j.replies.length;
+ $('list').replaceChildren(...j.replies.slice().reverse().map(r=>{const d=el('div','','r');d.append(el('b',S[r.status]+(r.until?` (${fmt(r.until+'T12:00')} तक)`:'')),el('p',r.text),el('small',[time(r.at),...r.files].join(', ')));return d}))}
+async function open(){$('retry').hidden=true;$('note').textContent='';if(!/^[\w-]{20,}$/.test(dep||'')||!t){$('h').textContent='लिंक अधूरा है';$('note').textContent='WhatsApp संदेश में दिया पूरा लिंक दबाएं।';return}
+ try{show(await call({op:'view'}))}catch(e){$('h').textContent='काम नहीं खुला';$('note').textContent=e.cause?e.message:'इंटरनेट देखें और दोबारा खोलें।';$('retry').hidden=false}}
+const shrink=async f=>{if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size<6e5)return f;try{const b=await createImageBitmap(f),k=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return o&&o.size<f.size?new File([o],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f}catch{return f}};
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=no;r.readAsDataURL(f)});
+function draw(){$('files').replaceChildren(...files.map((f,i)=>{const d=el('div','','f'),b=el('button','हटाएं');b.type='button';b.onclick=()=>{files.splice(i,1);draw()};d.append(el('span',f.name),b);return d}))}
+const pick=async e=>{const l=[...e.target.files];e.target.value='';for(const f of l){if(files.length>=5){$('note').textContent='एक बार में 5 फ़ाइल तक भेज सकते हैं।';break}files.push(await shrink(f))}draw()};
+$('cam').onclick=()=>$('camf').click();$('clip').onclick=()=>$('clipf').click();$('camf').onchange=$('clipf').onchange=pick;$('retry').onclick=open;
+document.querySelector('.st').onchange=()=>{$('when').hidden=document.querySelector('[name=s]:checked').value!=='time'};
+$('f').onsubmit=async e=>{e.preventDefault();const status=document.querySelector('[name=s]:checked')?.value,n=$('note');if(!status){n.textContent='पहले ऊपर से स्थिति चुनें।';n.scrollIntoView({block:'center'});return}
+ if(files.reduce((a,f)=>a+f.size,0)>2e7){n.textContent=E.big;n.scrollIntoView({block:'center'});return}
+ $('go').disabled=true;$('go').textContent='भेजा जा रहा है…';
+ try{const j=await call({op:'reply',rid:id,status,text:$('msg').value.trim(),until:status==='time'?$('until').value:'',files:await Promise.all(files.map(async f=>({name:f.name,type:f.type,data:await b64(f)})))});id=rid();files=[];draw();$('f').reset();$('when').hidden=true;show(j);n.textContent='आपका जवाब पहुंच गया।'}
+ catch(x){n.textContent=x.cause?x.message:'जवाब नहीं पहुंचा। इंटरनेट देखें और दोबारा भेजें।'}
+ $('go').disabled=false;$('go').textContent='जवाब भेजें';n.scrollIntoView({block:'center'})};
+open()}</script></body></html>
