@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="utf-8">
 <title>काम-याद</title>
-<meta name="claude:search" content="Hindi task register for a Collector's office that works through ordinary WhatsApp. It has three pages: give a task, history, and officers. A person types a task and taps an officer; that officer's WhatsApp chat opens with the message ready to send. Late tasks rise to the top with one-tap reminder links. Deep register-red page with white officer tiles and a ruled list. Also: task tracker, follow-up list, click-to-chat assigner.">
+<meta name="claude:search" content="Hindi task register for a Collector's office that works through ordinary WhatsApp. It has three pages: give a task, history, and officers. A person types a task and taps an officer; that officer's WhatsApp chat opens with the message ready to send. A voice note, camera photo or file can be attached and passed on through the phone's share sheet. Late tasks rise to the top with one-tap reminder links. Deep register-red page with white officer tiles and a ruled list. Also: task tracker, follow-up list, click-to-chat assigner.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Khand:wght@600;700&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -37,15 +37,26 @@ nav a[aria-current]{background:#fff;color:var(--ink)}nav i{font-style:normal;bac
 .card em{font-style:normal;margin-top:10px;background:var(--wa);color:#fff;font-weight:700;border-radius:6px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px}
 .card svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .hint{margin-top:16px;font-size:15px}
+.att{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.att button{gap:8px;border:0;padding:0 6px;min-height:50px}.att svg{width:22px;height:22px;flex:none;fill:none;stroke:var(--red);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.att .rec{background:var(--gold)}
+.fl{display:grid;gap:8px}#files:not(:empty){margin-top:10px}.f{background:#fff;color:var(--ink);border-radius:6px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.f img{width:48px;height:48px;object-fit:cover;border-radius:4px}.f span{flex:1 1 90px;overflow-wrap:anywhere;font-size:15px}.f audio{flex:1 1 200px;height:44px;max-width:100%}
+#send{background:var(--gold);color:var(--ink);border-radius:10px;padding:14px;margin-bottom:14px;display:grid;gap:10px;scroll-margin-top:130px}#send b{font-size:20px;line-height:1.25}#send div:last-child{display:flex;flex-wrap:wrap;gap:8px}#send .go{flex:1 1 180px;min-height:50px;background:var(--wa);color:#fff;border:0}
 </style>
 <header class="nav"><div class="wrap"><h1>काम-याद</h1><nav aria-label="पेज"><a href="#kaam">काम दें</a><a href="#history">हिस्ट्री<i id="ln"></i></a><a href="#officer">अधिकारी</a></nav></div></header>
 <div class="top" id="v-kaam"><main class="wrap">
 <h2>नया काम दें</h2><button id="alert" hidden></button>
+<div id="send" role="status" hidden><b id="sh"></b><p id="si"></p><div class="fl" id="sf"></div><div><button class="go" id="sgo">WhatsApp से फ़ाइल भेजें</button><button id="sx">भेज दिया</button></div></div>
 <textarea id="msg" maxlength="1500" aria-label="काम" placeholder="काम लिखें, फिर नीचे अधिकारी को दबाएं"></textarea>
+<div class="att" role="group" aria-label="साथ में जोड़ें">
+<button id="mic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="mt">आवाज़</span></button>
+<button id="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg>कैमरा</button>
+<button id="clip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11l-8.500 8.500a5 5 0 0 1-7-7L13 4a3.300 3.300 0 0 1 4.700 4.700L9.300 17a1.700 1.700 0 0 1-2.400-2.400L14.500 7"/></svg>फ़ाइल</button></div>
+<input type="file" id="camf" accept="image/*" capture="environment" hidden><input type="file" id="clipf" multiple hidden>
+<div class="fl" id="files"></div>
 <div class="days" role="group" aria-label="कितने दिन में">
 <label><input type="radio" name="d" id="d0" value="0"><span>आज</span></label><label><input type="radio" name="d" id="d3" value="3" checked><span>3 दिन</span></label><label><input type="radio" name="d" id="d7" value="7"><span>7 दिन</span></label><label><input type="radio" name="d" id="dx" value="x"><span>अन्य</span></label><input type="number" id="dn" min="1" max="365" value="10" aria-label="दिनों की संख्या" hidden></div>
 <p id="lead" role="status"></p><div class="cards" id="cards"></div>
-<p class="hint">चैट खुलने पर संदेश लिखा मिलेगा, बस WhatsApp का भेजें बटन दबाएं। फ़ाइल, फ़ोटो या वॉइस नोट वहीं WhatsApp से जोड़ें।</p>
+<p class="hint">चैट खुलने पर संदेश लिखा मिलेगा, बस WhatsApp का भेजें बटन दबाएं। आवाज़, फ़ोटो या फ़ाइल जोड़ी हो तो वापस इस पेज पर आकर उसे भी भेजें।</p>
 </main></div>
 <style>
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.bar input{flex:1 1 200px}.bar .on{background:var(--red);color:#fff;border-color:var(--red)}
@@ -93,19 +104,56 @@ function put(c,id,v){if(!ready)return;if(v)D[c][id]=v;else delete D[c][id];draw(
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let tt;function toast(s,undo){const t=$('toast'),b=t.querySelector('button');t.querySelector('span').textContent=s;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},undo?12000:5000)}
 
+// ---- आवाज़, फ़ोटो और फ़ाइल: सिर्फ भेजने तक इसी पेज में रहती हैं, रिकॉर्ड में इनके नाम भर जाते हैं ----
+let files=[],out=null,rec=null,busy=false;
+const kind=f=>f.voice?'वॉइस नोट':f.type.startsWith('image/')?'फ़ोटो':'फ़ाइल',size=n=>n<1e6?Math.ceil(n/1e3)+' KB':(n/1e6).toFixed(1)+' MB';
+const tally=l=>['वॉइस नोट','फ़ोटो','फ़ाइल'].map(k=>[l.filter(f=>kind(f)===k).length,k]).filter(x=>x[0]).map(x=>x.join(' ')).join(', ');
+const attach=(file,voice)=>files.push({file,voice,name:file.name,type:file.type,url:URL.createObjectURL(file)});
+const row=(f,i,del)=>`<div class="f">${f.type.startsWith('image/')?`<img src="${esc(f.url)}" alt="">`:''}<span>${esc(f.voice?'वॉइस नोट':f.name)}<br>${size(f.file.size)}</span>${f.voice?`<audio controls src="${esc(f.url)}"></audio>`:''}${del?`<button data-x="${i}" aria-label="${esc(f.name)} हटाएं">हटाएं</button>`:`<a class="btn" href="${esc(f.url)}" download="${esc(f.name)}">सेव करें</a>`}</div>`;
+function showFiles(){$('files').innerHTML=files.map((f,i)=>row(f,i,true)).join('');cards()}
+// Android का Chrome Word/Excel जैसी फ़ाइलें आगे नहीं भेजने देता, iPhone भेजने देता है
+const canSend=f=>{const n=f.file;try{return !!navigator.canShare?.({files:[n]})&&(!/Android/i.test(navigator.userAgent)||/\.(jpe?g|png|gif|webp|bmp|pdf|mp3|m4a|ogg|opus|wav|mp4|webm|3gp|txt|csv)$/i.test(n.name))}catch{return false}};
+function showSend(){$('send').hidden=!out;if(!out)return $('sf').innerHTML='';const yes=out.files.filter(canSend),no=out.files.length-yes.length;
+ $('sh').textContent=`अब ${out.name} को ${tally(out.files)} भेजें`;$('sgo').hidden=!yes.length;
+ $('si').textContent=[yes.length?`बटन दबाएं, WhatsApp चुनें, फिर ${out.name} को चुनकर भेजें।`:'',no?`${yes.length?no+' फ़ाइल इस बटन से नहीं जाएगी।':'यहां से फ़ाइल सीधे नहीं भेजी जा सकती।'} उसे सेव करके WhatsApp चैट में 📎 से जोड़ें।`:''].filter(Boolean).join(' ');
+ $('sf').innerHTML=out.files.map((f,i)=>row(f,i,false)).join('')}
+$('sgo').onclick=async()=>{const l=out.files.filter(canSend).map(f=>f.file);try{await navigator.share({files:l})}catch(e){if(e.name!=='AbortError')toast('फ़ाइल नहीं भेजी जा सकी। सेव करके WhatsApp में 📎 से जोड़ें।')}};
+$('sx').onclick=()=>{out.files.forEach(f=>URL.revokeObjectURL(f.url));out=null;showSend()};
+$('files').onclick=e=>{const b=e.target.closest('[data-x]');if(b){URL.revokeObjectURL(files.splice(+b.dataset.x,1)[0].url);showFiles()}};
+const pick=e=>{for(const f of e.target.files){if(files.length>=10){toast('एक काम के साथ 10 फ़ाइल तक जोड़ सकते हैं।');break}attach(f)}e.target.value='';showFiles()};
+$('cam').onclick=()=>$('camf').click();$('clip').onclick=()=>$('clipf').click();$('camf').onchange=$('clipf').onchange=pick;
+const lame=()=>self.lamejs?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='lame.min.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+// MP3 इसलिए कि WhatsApp हर फ़ोन पर इसे सीधे चला लेता है
+async function mp3(blob){await lame();const a=(await new OfflineAudioContext(1,1,16000).decodeAudioData(await blob.arrayBuffer())).getChannelData(0),pcm=new Int16Array(a.length);
+ for(let i=0;i<a.length;i++)pcm[i]=Math.max(-1,Math.min(1,a[i]))*32767;const enc=new lamejs.Mp3Encoder(1,16000,48),o=[];
+ for(let i=0;i<pcm.length;i+=1152){o.push(enc.encodeBuffer(pcm.subarray(i,i+1152)));if(i%115200===0)await new Promise(r=>setTimeout(r))}o.push(enc.flush());return new Blob(o,{type:'audio/mpeg'})}
+const micText=(s,on)=>{$('mt').textContent=s;$('mic').classList.toggle('rec',!!on)};
+$('mic').onclick=async()=>{if(rec)return rec.stop();if(busy)return;if(files.length>=10)return toast('एक काम के साथ 10 फ़ाइल तक जोड़ सकते हैं।');busy=true;let st;
+ try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){busy=false;return toast(e.name==='NotAllowedError'?'माइक की अनुमति नहीं मिली। ब्राउज़र की सेटिंग में माइक चालू करें।':'माइक नहीं चल पाया।')}
+ const got=[],t0=Date.now();let tick;
+ try{rec=new MediaRecorder(st);rec.ondataavailable=e=>got.push(e.data);
+ rec.onstop=async()=>{clearInterval(tick);st.getTracks().forEach(t=>t.stop());const b=new Blob(got,{type:rec.mimeType});rec=null;micText('रुकें…');
+  const d=new Date(),n='voice-'+[d.getDate(),d.getMonth()+1,d.getHours(),d.getMinutes(),d.getSeconds()].join('-');
+  try{if(!b.size)throw 0;let f;try{f=new File([await mp3(b)],n+'.mp3',{type:'audio/mpeg'})}catch{const m=b.type.includes('mp4');f=new File([b],n+(m?'.m4a':'.webm'),{type:m?'audio/mp4':'audio/webm'})}attach(f,true)}catch{toast('आवाज़ रिकॉर्ड नहीं हुई। दोबारा करें।')}
+  busy=false;micText('आवाज़');showFiles()};
+ rec.start();const show=()=>{const s=Math.floor((Date.now()-t0)/1000);micText(`रोकें ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`,true);if(s>=300&&rec?.state==='recording')rec.stop()};show();tick=setInterval(show,500)}
+ catch{st.getTracks().forEach(t=>t.stop());rec=null;busy=false;micText('आवाज़');toast('इस ब्राउज़र में रिकॉर्डिंग नहीं चलती।')}};
+addEventListener('beforeunload',e=>{if(files.length||out||rec)e.preventDefault()});
+
 // ---- काम और संदेश ----
+const taskText=()=>$('msg').value.trim()||(files.length?'साथ में भेजी जानकारी देखें':'');
 const all=()=>Object.entries(D.tasks).map(([id,t])=>({id,...t})),who=t=>D.people[t.to]||{name:t.name||'?',phone:t.phone||''};
 const late=t=>!t.done&&Date.now()>=t.lateFrom,pend=t=>gap(Date.now(),t.created);
 const days=()=>{const v=document.querySelector('[name=d]:checked').value;return v==='x'?Math.min(Math.max(parseInt($('dn').value)||1,1),365):+v};
 const link=(p,s)=>`https://wa.me/${encodeURIComponent(p)}${s?'?text='+encodeURIComponent(s):''}`;
 const nextNo=()=>Math.max(0,D.meta.counter?.no||0,...all().map(t=>t.no||0))+1;
 const ASK='\n\nकृपया जवाब में लिखें:\n*1* = काम हो गया\n*2* = और समय चाहिए';
-const newText=(p,n,text,due)=>`नमस्ते ${p.name} जी,\nआपको एक काम दिया गया है।\n\n*काम नं. ${n}*\n${text}\n\nकब तक: *${fmt(due)}*${ASK}`;
+const newText=(p,n,text,due,l=files)=>`नमस्ते ${p.name} जी,\nआपको एक काम दिया गया है।\n\n*काम नं. ${n}*\n${text}${l.length?`\n(साथ में: ${tally(l)})`:''}\n\nकब तक: *${fmt(due)}*${ASK}`;
 const remind=t=>`नमस्ते ${who(t).name} जी,\n${pend(t)>0?`यह काम *${pend(t)} दिन* से बाकी है और अभी तक पूरा नहीं हुआ है।`:'इस काम की स्थिति बताएं।'}\n\n*काम नं. ${t.no}*\n${t.text}\n\nकब तक करना था: ${fmt(t.due)}${ASK}`;
 const bossText=l=>`*${l.length} काम अभी तक नहीं हुए हैं*\n\n${l.slice(0,20).map(t=>`${t.no}. ${who(t).name}: ${clip(t.text.replace(/\s+/g,' '),70)} (${pend(t)} दिन से बाकी)`).join('\n')}${l.length>20?`\nऔर ${l.length-20} काम`:''}`;
 
 const chat='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.500-4.500A8 8 0 1 1 9 19z"/></svg>';
-function cards(){const text=$('msg').value.trim(),n=nextNo(),due=plus(Date.now(),days()),P=Object.entries(D.people).sort((a,b)=>a[1].name.localeCompare(b[1].name,'hi'));
+function cards(){const text=taskText(),n=nextNo(),due=plus(Date.now(),days()),P=Object.entries(D.people).sort((a,b)=>a[1].name.localeCompare(b[1].name,'hi'));
  $('dn').hidden=!$('dx').checked;
  if(ready)$('lead').innerHTML=!P.length?'अभी कोई अधिकारी नहीं है। <a href="#officer">पहले अधिकारी जोड़ें</a>':text?'किसे देना है? दबाते ही उनकी WhatsApp चैट खुलेगी।':'बिना काम लिखे दबाएंगे तो सिर्फ चैट खुलेगी।';
  const T=all();$('cards').innerHTML=ready?P.map(([id,p])=>{const o=T.filter(t=>t.to===id&&!t.done),l=o.filter(late).length;return `<div class="cw"><a class="card" data-id="${esc(id)}" target="_blank" rel="noopener" href="${esc(link(p.phone,text&&newText(p,n,text,due)))}"><b>${esc(p.name)}</b><small>${esc(p.post)}${p.post?'<br>':''}${o.length?`${o.length} बाकी${l?`, ${l} लेट`:''}`:'कोई काम बाकी नहीं'}</small><em>${chat}${text?'काम भेजें':'चैट खोलें'}</em></a><button class="rm" data-rm="${esc(id)}" aria-label="${esc(p.name)} को हटाएं">हटाएं</button></div>`}).join(''):''}
@@ -113,7 +161,7 @@ function draw(){cards();const T=all(),L=T.filter(late).sort((a,b)=>a.due-b.due),
  $('ln').textContent=L.length||'';$('alert').hidden=!L.length;$('alert').textContent=`${L.length} काम लेट हैं, देखें`;
  $('boss').hidden=!(L.length&&boss);if(boss)$('boss').href=link(boss,bossText(L));
  const q=$('q').value.trim().toLowerCase(),S=T.filter(t=>(filter==='all'||(filter==='done'?t.done:filter==='late'?late(t):!t.done))&&`${t.no} ${t.text} ${who(t).name}`.toLowerCase().includes(q)).sort((a,b)=>!!a.done-!!b.done||(a.done?b.done-a.done:late(b)-late(a)||a.due-b.due));
- $('list').innerHTML=S.slice(0,300).map(t=>{const p=who(t),l=late(t);return `<div class="t ${l?'late':''}" data-id="${esc(t.id)}"><b>${esc(t.no)}</b><div><p>${esc(t.text)}</p><small>${esc(p.name)}. दिया: ${fmt(t.created)}, कब तक: ${fmt(t.due)}${t.reminds?`, ${esc(t.reminds)} बार याद दिलाया, पिछली बार ${fmt(t.last)}`:''}</small></div><span class="tag">${t.done?'पूरा, '+fmt(t.done):l?pend(t)+' दिन से बाकी':'चल रहा है'}</span><div class="acts">${t.done?'<button data-a="open">वापस खोलें</button>':`<a class="btn go" data-a="remind" target="_blank" rel="noopener" href="${esc(link(p.phone,remind(t)))}">याद दिलाएं</a><button data-a="done">हो गया</button><button data-a="more">3 दिन और दें</button>`}<button data-a="del">हटाएं</button></div></div>`}).join('')||`<p>${!ready?'':q?'इस नाम का कुछ नहीं मिला।':filter==='late'?'कोई काम लेट नहीं है।':filter==='done'?'अभी कोई काम पूरा नहीं हुआ।':filter==='open'?'कोई काम बाकी नहीं है।':'अभी कोई काम नहीं दिया गया। काम "काम दें" पेज से दें।'}</p>`;
+ $('list').innerHTML=S.slice(0,300).map(t=>{const p=who(t),l=late(t);return `<div class="t ${l?'late':''}" data-id="${esc(t.id)}"><b>${esc(t.no)}</b><div><p>${esc(t.text)}</p><small>${t.att?`साथ में: ${esc(t.att)}<br>`:''}${esc(p.name)}. दिया: ${fmt(t.created)}, कब तक: ${fmt(t.due)}${t.reminds?`, ${esc(t.reminds)} बार याद दिलाया, पिछली बार ${fmt(t.last)}`:''}</small></div><span class="tag">${t.done?'पूरा, '+fmt(t.done):l?pend(t)+' दिन से बाकी':'चल रहा है'}</span><div class="acts">${t.done?'<button data-a="open">वापस खोलें</button>':`<a class="btn go" data-a="remind" target="_blank" rel="noopener" href="${esc(link(p.phone,remind(t)))}">याद दिलाएं</a><button data-a="done">हो गया</button><button data-a="more">3 दिन और दें</button>`}<button data-a="del">हटाएं</button></div></div>`}).join('')||`<p>${!ready?'':q?'इस नाम का कुछ नहीं मिला।':filter==='late'?'कोई काम लेट नहीं है।':filter==='done'?'अभी कोई काम पूरा नहीं हुआ।':filter==='open'?'कोई काम बाकी नहीं है।':'अभी कोई काम नहीं दिया गया। काम "काम दें" पेज से दें।'}</p>`;
  $('ppl').innerHTML=Object.entries(D.people).map(([id,p])=>`<div class="p" data-id="${esc(id)}"><span><b>${esc(p.name)}</b><small>${esc([p.post,'+'+p.phone].filter(Boolean).join(', '))}</small></span><span><button data-e="edit">बदलें</button><button data-e="del">हटाएं</button></span></div>`).join('');
  if(document.activeElement!==$('bp')&&!$('bp').dataset.t)$('bp').value=boss?'+'+boss:''}
 
@@ -122,9 +170,9 @@ function removeOfficer(id){const p=D.people[id];if(!p)return;const o=all().filte
  o.filter(t=>t.phone!==p.phone||t.name!==p.name).forEach(({id:i,...t})=>put('tasks',i,{...t,phone:p.phone,name:p.name}));
  put('people',id,null);if(editing===id){editing='';$('ps').textContent='जोड़ें';$('pf').reset();draft()}
  toast(`${p.name} हटाए गए${o.length?`। उनके ${o.length} बाकी काम हिस्ट्री में रहेंगे`:''}`,()=>put('people',id,p))}
-$('cards').onclick=e=>{const r=e.target.closest('.rm');if(r)return removeOfficer(r.dataset.rm);const a=e.target.closest('.card'),text=$('msg').value.trim();if(!a||!text)return;const to=a.dataset.id,p=D.people[to],now=Date.now(),n=days(),due=plus(now,n),id=uid(),no=nextNo();
- setTimeout(()=>{$('msg').value='';draft();put('tasks',id,{no,text,to,name:p.name,phone:p.phone,created:now,due,lateFrom:n?due:mid(plus(now,1)),reminds:0,last:0,done:0});put('meta','counter',{no});
-  toast(`काम नं. ${no} दर्ज हुआ: ${p.name}`,()=>{put('tasks',id,null);if(D.meta.counter?.no===no)put('meta','counter',{no:no-1});if(!$('msg').value){$('msg').value=text;draft();cards()}})},50)};
+$('cards').onclick=e=>{const r=e.target.closest('.rm');if(r)return removeOfficer(r.dataset.rm);const a=e.target.closest('.card');if(a&&busy){e.preventDefault();return toast('पहले रिकॉर्डिंग रोकें।')}const text=taskText(),typed=$('msg').value,mine=files;if(!a||!text)return;const to=a.dataset.id,p=D.people[to],now=Date.now(),n=days(),due=plus(now,n),id=uid(),no=nextNo();
+ setTimeout(()=>{$('msg').value='';draft();files=[];showFiles();if(mine.length){out={name:p.name,files:mine};showSend();$('send').scrollIntoView({block:'start'})}put('tasks',id,{no,text,...(mine.length?{att:tally(mine)}:{}),to,name:p.name,phone:p.phone,created:now,due,lateFrom:n?due:mid(plus(now,1)),reminds:0,last:0,done:0});put('meta','counter',{no});
+  toast(`काम नं. ${no} दर्ज हुआ: ${p.name}`,()=>{put('tasks',id,null);if(D.meta.counter?.no===no)put('meta','counter',{no:no-1});if(!$('msg').value){$('msg').value=typed;draft()}if(mine.length&&out?.files===mine){files=[...mine,...files];out=null;showSend()}showFiles()})},50)};
 $('list').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('.t').dataset.id,t=D.tasks[id],a=b.dataset.a,now=Date.now(),old={...t};if(!t)return;
  const set=(v,s)=>{put('tasks',id,v);toast(s,()=>put('tasks',id,old))};
  if(a==='remind')setTimeout(()=>put('tasks',id,{...t,reminds:(t.reminds||0)+1,last:now}),50);
